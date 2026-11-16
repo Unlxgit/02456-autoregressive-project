@@ -13,7 +13,7 @@ import copy
 BATCH_SIZE = 32
 LEARNING_RATE = 1e-3
 EPOCHS = 10
-EMBEDDING_SIZE = 25
+EMBEDDING_SIZE = 40
 HIDDEN_DIM = 64
 
 #Load data
@@ -54,7 +54,7 @@ def evaluate(model , dataloader):
         flat_pred = pred.reshape(-1, pred.size(-1))
         flat_target = target_tokens.reshape(-1) 
         valid_targets = flat_target != -1
-        break
+        
 
         total_loss += F.cross_entropy(flat_pred, flat_target, ignore_index=-1, reduction="sum").item()
         total_correct += (flat_pred.argmax(-1)[valid_targets] == flat_target[valid_targets]).sum().item()
@@ -72,13 +72,13 @@ for epoch in range(EPOCHS):
 
     for input_tokens, target_tokens, _, _ in train_loader:
         loss = compute_loss(model, input_tokens, target_tokens)
-        break
+        
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
 
         training_loss += loss.item()
-    break
+    
 
     #Set model to eval 
     model.eval()
