@@ -12,7 +12,7 @@ def windowed_batch(batch, sequence_length=3, padding_value=0):
         return batch_with_padding.unfold(1, sequence_length, 1)
 
 
-def frozen_model(weights, model):
+def load_frozen_model(weights, model):
         frozen_model = model()
         frozen_model.load_state_dict(weights)
         frozen_model.requires_grad_(False)
