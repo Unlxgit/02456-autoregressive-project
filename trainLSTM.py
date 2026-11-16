@@ -14,7 +14,7 @@ BATCH_SIZE = 32
 LEARNING_RATE = 1e-3
 EPOCHS = 10
 EMBEDDING_SIZE = 40
-HIDDEN_DIM = 64
+HIDDEN_DIM = 128
 
 #Load data
 train_data = ProteinDataset(path_to_data="data/train.csv")
