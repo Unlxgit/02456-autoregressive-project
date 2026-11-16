@@ -15,7 +15,6 @@ class LSTM(nn.Module):
 
     
     def forward(self, token_ids):
-        print(token_ids.shape)
         embeddings = self.embedding(token_ids)
         hidden_state, _ = self.rnn(embeddings)
         out = self.out(hidden_state)
