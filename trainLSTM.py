@@ -1,20 +1,13 @@
-import torch 
-import torch.nn as nn
-from protgen.data import ProteinDataset
-from torch.utils.data import DataLoader
-import torch.optim as optim
-from protgen.data import total_tokens
-import numpy as np
-from src.protgen.models.lstm import LSTM
-import torch.nn.functional as F
 import copy
+import torch 
+import torch.nn.functional as F
+from src.protgen.data import ProteinDataset
+from torch.utils.data import DataLoader
+from src.protgen.data import total_tokens
+from src.protgen.models import LSTM
+from config import *
 
-#Hyperparameters
-BATCH_SIZE = 32
-LEARNING_RATE = 1e-3
-EPOCHS = 10
-EMBEDDING_SIZE = 40
-HIDDEN_DIM = 128
+
 
 #Load data
 train_data = ProteinDataset(path_to_data="data/train.csv")
@@ -27,7 +20,7 @@ val_loader = DataLoader(val_data, batch_size=BATCH_SIZE, shuffle=False)
 test_loader = DataLoader(test_data, batch_size=BATCH_SIZE, shuffle=False)
 
 #Model 
-model = LSTM(vocab_size=total_tokens, embedding_dim=EMBEDDING_SIZE, hidden_dim=HIDDEN_DIM)
+model = LSTM(vocab_size=total_tokens, embedding_dim=LSTM_EMBEDDING_SIZE, hidden_dim=LSTM_HIDDEN_DIM)
 
 #Optimizer
 optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
@@ -97,7 +90,7 @@ for epoch in range(EPOCHS):
     if validation_loss < best_val_loss:
         best_val_loss = validation_loss
         best_model_state = copy.deepcopy(model.state_dict())
-        torch.save(best_model_state, "best_mlp.pt")
+        torch.save(best_model_state, "models/best_lstm.pt")
 
 
     print(f"epoch {epoch}  train loss {mean_training_loss}  val loss {mean_validation_loss}")

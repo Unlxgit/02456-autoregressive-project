@@ -5,7 +5,7 @@ from src.protgen.models.lstm import LSTM
 from protgen.models.lstmClassifierGuidedClassifier import ClassifierGuidedClassifier
 
 
-class ClassifierGuidedPredic(nn.Module):
+class ClassifierGuided(nn.Module):
     def __init__(self, generator: LSTM, classifier: ClassifierGuidedClassifier):
         super().__init__()
         self.generator = generator
