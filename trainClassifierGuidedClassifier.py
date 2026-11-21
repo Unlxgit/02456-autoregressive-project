@@ -52,11 +52,11 @@ def evaluate(model, dataloader):
     model.eval()
     total_loss, total_correct, total_tokens = 0, 0, 0
 
-    for input_tokens, target_tokens, _, _ in dataloader:
+    for input_tokens, target_tokens, target_class, _ in dataloader:
         pred = model(input_tokens)
-
+        target_class = build_class_target(target_tokens, target_class)
         flat_pred = pred.reshape(-1, pred.size(-1))
-        flat_target = target_tokens.reshape(-1) 
+        flat_target = target_class.reshape(-1) 
         valid_targets = flat_target != -1
         
 
