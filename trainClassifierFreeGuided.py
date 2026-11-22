@@ -4,11 +4,9 @@ import torch.nn.functional as F
 from src.protgen.data import ProteinDataset
 from torch.utils.data import DataLoader
 from src.protgen.data import total_tokens
-from src.protgen.models import LSTM
+from src.protgen.models import ClassifierFreeGuided
 from config import *
 import random
-
-
 
 #Load data
 train_data = ProteinDataset(path_to_data="data/train.csv")
@@ -21,7 +19,7 @@ val_loader = DataLoader(val_data, batch_size=BATCH_SIZE, shuffle=False)
 test_loader = DataLoader(test_data, batch_size=BATCH_SIZE, shuffle=False)
 
 #Model 
-model = LSTM(vocab_size=total_tokens, embedding_dim=LSTM_EMBEDDING_SIZE, hidden_dim=LSTM_HIDDEN_DIM)
+model = ClassifierFreeGuided(vocab_size=total_tokens, embedding_dim=LSTM_EMBEDDING_SIZE, hidden_dim=LSTM_HIDDEN_DIM)
 
 #Optimizer
 optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
@@ -43,7 +41,7 @@ def evaluate(model , dataloader):
     total_loss, total_correct, total_tokens = 0, 0, 0
 
     for input_tokens, target_tokens, target_class, _ in dataloader:
-        pred = model(input_tokens, target_class)
+        pred = model.evaluate(input_tokens, target_class)
 
         flat_pred = pred.reshape(-1, pred.size(-1))
         flat_target = target_tokens.reshape(-1) 
@@ -66,7 +64,7 @@ for epoch in range(EPOCHS):
 
     for input_tokens, target_tokens, target_class, _ in train_loader:
         if random.random() < 0.2:
-            target_class = torch.full((target_class.shape[0]), 3, dtype=torch.int32)
+            target_class = torch.full(target_class.shape, 3, dtype=torch.int32)
         loss = compute_loss(model, input_tokens, target_tokens, target_class)
         
         optimizer.zero_grad()
