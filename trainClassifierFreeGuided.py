@@ -6,6 +6,7 @@ from torch.utils.data import DataLoader
 from src.protgen.data import total_tokens
 from src.protgen.models import LSTM
 from config import *
+import random
 
 
 
@@ -64,6 +65,8 @@ for epoch in range(EPOCHS):
     training_loss = 0
 
     for input_tokens, target_tokens, target_class, _ in train_loader:
+        if random.random() < 0.2:
+            target_class = torch.full((target_class.shape[0]), 3, dtype=torch.int32)
         loss = compute_loss(model, input_tokens, target_tokens, target_class)
         
         optimizer.zero_grad()
