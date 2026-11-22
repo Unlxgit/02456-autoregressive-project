@@ -10,9 +10,8 @@ class LSTM(nn.Module):
         self.vocab_size = len(vocab_size)
         self.hidden_dim = hidden_dim
         self.embedding = nn.Embedding(self.vocab_size, embedding_dim)
-        self.rnn = nn.Sequential(
-            nn.LSTM(input_size=embedding_dim, hidden_size=hidden_dim, batch_first=True, num_layers=layers)
-                                 )
+        self.rnn = nn.LSTM(input_size=embedding_dim, hidden_size=hidden_dim, batch_first=True, num_layers=layers)
+                                 
         self.out = nn.Linear(hidden_dim, self.vocab_size)
 
     

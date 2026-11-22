@@ -1,8 +1,8 @@
 
 import torch.nn as nn
 from utils import windowed_batch, load_frozen_model
-from src.protgen.models.lstm import LSTM
-from protgen.models.lstmClassifierGuidedClassifier import ClassifierGuidedClassifier
+from .lstm import LSTM
+from .lstmClassifierGuidedClassifier import ClassifierGuidedClassifier
 
 
 class ClassifierGuided(nn.Module):
@@ -12,6 +12,7 @@ class ClassifierGuided(nn.Module):
         self.classifier = classifier
 
     
-    def forward(self, token_ids, target):
-        # implement forward pass
-        
+    def forward(self, token_ids, targets, lambda_=5):
+        classifier_pred = self.classifier.evaluate(token_ids, targets)
+        generator_pred = self.generator(token_ids) # gets shape of (B, 129, vocab_size)
+        return generator_pred + lambda_ * classifier_pred

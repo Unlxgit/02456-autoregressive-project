@@ -1,45 +1,30 @@
-import torch 
-import torch.nn as nn
-from protgen.data import ProteinDataset
-from protgen.data import FAMILIES
-from torch.utils.data import DataLoader
-import torch.optim as optim
-from protgen.data import total_tokens
-import numpy as np
-from src.protgen.models.lstm import LSTM
-import torch.nn.functional as F
 import copy
+import torch 
+import torch.nn.functional as F
+from torch.utils.data import DataLoader
+from src.protgen.data import ProteinDataset, FAMILIES, total_tokens
+from src.protgen.models import LSTM, ClassifierGuidedClassifier, ClassifierGuided
+from utils import load_frozen_model
+from config import *
 
-#Hyperparameters
-BATCH_SIZE = 32
-LEARNING_RATE = 1e-3
-EPOCHS = 10
-EMBEDDING_SIZE = 40
-HIDDEN_DIM = 128
 
-#Load data
-train_data = ProteinDataset(path_to_data="data/train.csv")
-val_data = ProteinDataset(path_to_data="data/val.csv")
 test_data = ProteinDataset(path_to_data="data/test.csv")
 
-# DataLoader
-train_loader = DataLoader(train_data, batch_size=BATCH_SIZE, shuffle=True)
-val_loader = DataLoader(val_data, batch_size=BATCH_SIZE, shuffle=False)
 test_loader = DataLoader(test_data, batch_size=BATCH_SIZE, shuffle=False)
 
-#Model 
-model = LSTM(vocab_size=total_tokens, embedding_dim=EMBEDDING_SIZE, hidden_dim=HIDDEN_DIM)
 
-#Optimizer
-optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
+# Frozen Model 
+model_generator = LSTM(vocab_size=total_tokens, embedding_dim=LSTM_EMBEDDING_SIZE, hidden_dim=LSTM_HIDDEN_DIM)
+model_generator_frozen = load_frozen_model(model_generator, torch.load("models/best_lstm.pt", weights_only=True))
 
-def compute_loss(model, input, target):
-    raw_prediction = model(input)    
-    return F.cross_entropy(
-                            raw_prediction.reshape(-1, raw_prediction.size(-1)),    #Reshapes to (B*129, vocab_size)
-                            target.reshape(-1),                                     # Reshaped to (B*129,)
-                            ignore_index=-1                                         # Skips positions after the end
-                           )
+
+# classifier
+model_classifier = ClassifierGuidedClassifier(model_generator_frozen)
+model_classifier = load_frozen_model(model_classifier, torch.load("models/best_classifier.pt", weights_only=True))
+
+# classifier guided
+model_classifier_guided = ClassifierGuided(model_generator_frozen, model_classifier)
+
 
 @torch.no_grad()
 def evaluate(model , dataloader):
@@ -49,8 +34,8 @@ def evaluate(model , dataloader):
     model.eval()
     total_loss, total_correct, total_tokens = 0, 0, 0
 
-    for input_tokens, target_tokens, _, _ in dataloader:
-        pred = model(input_tokens)
+    for input_tokens, target_tokens, target_class, _ in dataloader:
+        pred = model(input_tokens, target_class)
 
         flat_pred = pred.reshape(-1, pred.size(-1))
         flat_target = target_tokens.reshape(-1) 
@@ -64,50 +49,9 @@ def evaluate(model , dataloader):
     mean_loss = total_loss / total_tokens
     return mean_loss, total_correct / total_tokens
 
-best_val_loss = float("inf")
-best_model_state = None
 
-for epoch in range(EPOCHS):
-    model.train()
-    training_loss = 0
+test_loss, test_accuracy = evaluate(model_classifier_guided, test_loader)
 
-    for input_tokens, target_tokens, _, _ in train_loader:
-        loss = compute_loss(model, input_tokens, target_tokens)
-        
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-
-        training_loss += loss.item()
-    
-
-    #Set model to eval 
-    model.eval()
-
-    validation_loss = 0
-
-    with torch.no_grad():
-        for input_tokens, target_tokens, _, _ in val_loader:
-            loss = compute_loss(model, input_tokens, target_tokens)
-            validation_loss += loss.item()
-
-
-    mean_training_loss = training_loss / len(train_loader)
-    mean_validation_loss = validation_loss / len(val_loader)
-
-    if validation_loss < best_val_loss:
-        best_val_loss = validation_loss
-        best_model_state = copy.deepcopy(model.state_dict())
-        torch.save(best_model_state, "best_mlp.pt")
-
-
-    print(f"epoch {epoch}  train loss {mean_training_loss}  val loss {mean_validation_loss}")
-
-
-model.load_state_dict(best_model_state)
-test_loss, test_accuracy = evaluate(model, test_loader)
-
-print(f"\nbest val loss: {best_val_loss:.4f}")
 print(f"test loss:     {test_loss:.4f}")
 print(f"test accuracy: {test_accuracy:.1%}")
 print(f"test perplexity: {torch.exp(torch.tensor(test_loss)):.2f}")
