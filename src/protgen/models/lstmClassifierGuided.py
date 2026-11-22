@@ -14,5 +14,5 @@ class ClassifierGuided(nn.Module):
     
     def forward(self, token_ids, targets, lambda_=5):
         classifier_pred = self.classifier.evaluate(token_ids, targets)
-        generator_pred = self.generator(token_ids) # gets shape of (B, 129, vocab_size)
+        generator_pred = self.generator(token_ids).log_softmax(dim=-1) # gets shape of (B, 129, vocab_size)
         return generator_pred + lambda_ * classifier_pred
