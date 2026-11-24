@@ -83,8 +83,10 @@ for epoch in range(EPOCHS):
     if validation_loss < best_val_loss:
         best_val_loss = validation_loss
         best_model_state = copy.deepcopy(model.state_dict())
-        torch.save(best_model_state, "models/best_lstm.pt")
-        
+        torch.save(best_model_state, "models/best_MLP.pt")
+
+
+
     #Print progress and loss
 
     print(f"epoch {epoch}  train loss {mean_training_loss}  val loss {mean_validation_loss}")

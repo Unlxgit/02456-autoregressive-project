@@ -2,6 +2,9 @@ import torch
 from src.protgen.data import ProteinDataset, total_tokens, FAMILIES
 from torch.utils.data import DataLoader
 from src.protgen.models import LSTM
+from src.protgen.models import MLP
+
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # General
 BATCH_SIZE = 32
