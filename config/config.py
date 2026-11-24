@@ -1,0 +1,40 @@
+import torch
+from src.protgen.data import ProteinDataset, total_tokens, FAMILIES
+from torch.utils.data import DataLoader
+from src.protgen.models import LSTM
+
+# General
+BATCH_SIZE = 32
+LEARNING_RATE = 1e-3
+EPOCHS = 10
+VOCAB_SIZE = len(total_tokens)
+
+# LSTM
+LSTM_EMBEDDING_SIZE = 40
+LSTM_HIDDEN_DIM = 128
+LSTM_LAYERS = 2
+LSTM_MODEL_PATH = "models/best_classifier.pt"
+LSTM_MODEL = LSTM(LSTM_EMBEDDING_SIZE, LSTM_HIDDEN_DIM, LSTM_LAYERS, VOCAB_SIZE).to(DEVICE)
+
+# ClassifierGuidedClassifier
+
+# LSTM Classifier Free Parameters
+LSTM_CLASSIFIER_FREE_DROP_RATE = 0.2
+
+
+# MLP
+MLP_EMBEDDING_SIZE = 25
+MLP_HIDDEN_DIM = 64
+MLP_MODEL = MLP(embedding_dim=MLP_EMBEDDING_SIZE, hidden_dim=MLP_HIDDEN_DIM).to(DEVICE)
+
+#Load data
+train_data = ProteinDataset(path_to_data="data/train.csv")
+val_data = ProteinDataset(path_to_data="data/val.csv")
+test_data = ProteinDataset(path_to_data="data/test.csv")
+
+# DataLoader
+train_loader = DataLoader(train_data, batch_size=BATCH_SIZE, shuffle=True)
+val_loader = DataLoader(val_data, batch_size=BATCH_SIZE, shuffle=False)
+test_loader = DataLoader(test_data, batch_size=BATCH_SIZE, shuffle=False)
+
+DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'

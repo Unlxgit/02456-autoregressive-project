@@ -1,30 +1,17 @@
 import copy
 import torch 
 import torch.nn.functional as F
-from torch.utils.data import DataLoader
 from src.protgen.data import ProteinDataset, FAMILIES, total_tokens
 from src.protgen.models import LSTM, ClassifierGuidedClassifier 
-from utils import load_frozen_model
-from config import *
-
-
-#Load data
-train_data = ProteinDataset(path_to_data="data/train.csv")
-val_data = ProteinDataset(path_to_data="data/val.csv")
-test_data = ProteinDataset(path_to_data="data/test.csv")
-
-# DataLoader
-train_loader = DataLoader(train_data, batch_size=BATCH_SIZE, shuffle=True)
-val_loader = DataLoader(val_data, batch_size=BATCH_SIZE, shuffle=False)
-test_loader = DataLoader(test_data, batch_size=BATCH_SIZE, shuffle=False)
+from src.protgen.utils.utils import load_frozen_model
+from config.config import *
 
 # Frozen Model 
-model_generator = LSTM(vocab_size=total_tokens, embedding_dim=LSTM_EMBEDDING_SIZE, hidden_dim=LSTM_HIDDEN_DIM)
+model_generator = LSTM(LSTM_EMBEDDING_SIZE, LSTM_HIDDEN_DIM, LSTM_LAYERS, VOCAB_SIZE)
 model_generator_frozen = load_frozen_model(model_generator, torch.load("models/best_lstm.pt", weights_only=True))
 
-
 # classifier
-model_classifier = ClassifierGuidedClassifier(model_generator_frozen)
+model_classifier = ClassifierGuidedClassifier(model_generator_frozen).to(DEVICE)
 
 
 #Optimizer

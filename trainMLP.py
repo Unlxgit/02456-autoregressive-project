@@ -5,21 +5,10 @@ from protgen.data import ProteinDataset
 from torch.utils.data import DataLoader
 from src.protgen.data import total_tokens
 from src.protgen.models import MLP
-from config import *
-
-
-#Load data
-train_data = ProteinDataset(path_to_data="data/train.csv")
-val_data = ProteinDataset(path_to_data="data/val.csv")
-test_data = ProteinDataset(path_to_data="data/test.csv")
-
-# DataLoader
-train_loader = DataLoader(train_data, batch_size=BATCH_SIZE, shuffle=True)
-val_loader = DataLoader(val_data, batch_size=BATCH_SIZE, shuffle=False)
-test_loader = DataLoader(test_data, batch_size=BATCH_SIZE, shuffle=False)
+from config.config import *
 
 #Model 
-model = MLP(vocab_size=total_tokens, embedding_dim=MLP_EMBEDDING_SIZE, hidden_dim=MLP_HIDDEN_DIM)
+model = MLP_MODEL
 
 #Optimizer
 optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
@@ -29,7 +18,7 @@ def compute_loss(model, input, target):
     return F.cross_entropy(
                             raw_prediction.reshape(-1, raw_prediction.size(-1)),    #Reshapes to (B*129, vocab_size)
                             target.reshape(-1),                                     # Reshaped to (B*129,)
-                            ignore_index=-1                                         # Skips positions after the end
+                            ignore_index=-1,                                         # Skips positions after the end
                            )
 
 @torch.no_grad()
@@ -41,6 +30,9 @@ def evaluate(model , dataloader):
     total_loss, total_correct, total_tokens = 0, 0, 0
 
     for input_tokens, target_tokens, _, _ in dataloader:
+        input_tokens = input_tokens.to(DEVICE)
+        target_tokens = target_tokens.to(DEVICE)
+
         pred = model(input_tokens)
 
         flat_pred = pred.reshape(-1, pred.size(-1))
@@ -62,13 +54,15 @@ for epoch in range(EPOCHS):
     training_loss = 0
 
     for input_tokens, target_tokens, _, _ in train_loader:
+        input_tokens = input_tokens.to(DEVICE)
+        target_tokens = target_tokens.to(DEVICE)
+
         loss = compute_loss(model, input_tokens, target_tokens)
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
 
         training_loss += loss.item()
-
 
     #Set model to eval 
     model.eval()
@@ -77,9 +71,11 @@ for epoch in range(EPOCHS):
 
     with torch.no_grad():
         for input_tokens, target_tokens, _, _ in val_loader:
+            input_tokens = input_tokens.to(DEVICE)
+            target_tokens = target_tokens.to(DEVICE)    
+        
             loss = compute_loss(model, input_tokens, target_tokens)
             validation_loss += loss.item()
-
 
     mean_training_loss = training_loss / len(train_loader)
     mean_validation_loss = validation_loss / len(val_loader)
@@ -88,9 +84,7 @@ for epoch in range(EPOCHS):
         best_val_loss = validation_loss
         best_model_state = copy.deepcopy(model.state_dict())
         torch.save(best_model_state, "models/best_lstm.pt")
-
-
-
+        
     #Print progress and loss
 
     print(f"epoch {epoch}  train loss {mean_training_loss}  val loss {mean_validation_loss}")

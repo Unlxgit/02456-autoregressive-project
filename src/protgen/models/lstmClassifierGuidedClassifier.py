@@ -1,5 +1,5 @@
 from torch import nn, full, int32, arange, tensor, log_softmax
-from utils import windowed_batch, load_frozen_model
+from ..utils.utils import windowed_batch, load_frozen_model
 from src.protgen.models.lstm import LSTM
 import numpy as np
 
@@ -12,10 +12,10 @@ class ClassifierGuidedClassifier(nn.Module):
 
     
     def forward(self, token_ids):
+        token_ids = token_ids.to(next(self.parameters()).device)
         embeddings = self.frozen_model.embedding(token_ids)
         hidden_state, _ = self.frozen_model.rnn(embeddings)
-        out = self.out(hidden_state)
-        return out
+        return self.out(hidden_state).to("cpu")
 
     def evaluate(self, token_ids, targets):
         # we basically need to expand the token_ids by trying out the next 23 possible tokens and getting the class predictions for each of them

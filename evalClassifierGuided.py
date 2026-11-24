@@ -1,11 +1,14 @@
 import copy
 import torch 
+torch.set_default_device('cuda' if torch.cuda.is_available() else 'cpu')
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 from src.protgen.data import ProteinDataset, FAMILIES, total_tokens
 from src.protgen.models import LSTM, ClassifierGuidedClassifier, ClassifierGuided
 from utils import load_frozen_model
 from config import *
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 test_data = ProteinDataset(path_to_data="data/test.csv")
@@ -23,7 +26,7 @@ model_classifier = ClassifierGuidedClassifier(model_generator_frozen)
 model_classifier = load_frozen_model(model_classifier, torch.load("models/best_classifier.pt", weights_only=True))
 
 # classifier guided
-model_classifier_guided = ClassifierGuided(model_generator_frozen, model_classifier)
+model_classifier_guided = ClassifierGuided(model_generator_frozen, model_classifier).to(Device)
 
 
 @torch.no_grad()
