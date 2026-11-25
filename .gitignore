@@ -225,6 +225,18 @@ __marimo__/
 # structures and tables under results/eval/ stay out. An excluded directory is never looked
 # inside, so each level has to be re-included before the files can be.
 results/*
+!results/eval/
+results/eval/*
+!results/eval/mlp_generated_sequences/
+!results/eval/lstm_generated_sequences/
+!results/eval/mock_data/
+results/eval/*/*
+!results/eval/mlp_generated_sequences/eval.csv
+!results/eval/mlp_generated_sequences/summary.csv
+!results/eval/lstm_generated_sequences/eval.csv
+!results/eval/lstm_generated_sequences/summary.csv
+!results/eval/mock_data/eval.csv
+
 !results/sequences/
 results/sequences/*
 !results/sequences/*.csv
