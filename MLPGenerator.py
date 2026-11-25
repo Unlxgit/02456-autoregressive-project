@@ -5,7 +5,10 @@ from src.protgen.models import MLP
 from src.protgen.data import total_tokens
 from config.config import *
 from src.protgen.data.make_data import ProteinDataset
+import csv
+import os
 
+#Generates a single protein sequence from the best trained MLP model:
 def MLP_generator(model, weights, max_sequence_length):
 
     model = load_frozen_model(model, weights)
@@ -41,8 +44,22 @@ def MLP_generator(model, weights, max_sequence_length):
 
         return string
 
+#Generates n protein sequences from the best trained MLP model and saves to a CSV file:
+def generate_sequences(model, weights, n, max_sequence_length=129):
+    sequences = []
+    for _ in range(n):
+        sequences.append(MLP_generator(model, weights, max_sequence_length))
+
+    path = "results/sequences/mlp_generated_sequences.csv"
+    with open(path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["sequence"])
+        for sequence in sequences:
+            writer.writerow([sequence])
+    return sequences
 
 
-model = model = MLP(vocab_size=total_tokens, embedding_dim=MLP_EMBEDDING_SIZE, hidden_dim=MLP_HIDDEN_DIM)
-
-prediction = MLP_generator(model, torch.load("models/best_MLP.pt", weights_only=True), 129)
+#Calling the functions: 
+model = MLP(vocab_size=total_tokens, embedding_dim=MLP_EMBEDDING_SIZE, hidden_dim=MLP_HIDDEN_DIM)
+weights = torch.load("models/best_MLP.pt", weights_only=True)
+predictions = generate_sequences(model, weights, 50) #n=50 here
