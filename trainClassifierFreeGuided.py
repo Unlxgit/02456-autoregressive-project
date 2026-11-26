@@ -9,7 +9,7 @@ import random
 #Model 
 model = ClassifierFreeGuided(
     vocab_size=total_tokens, embedding_dim=LSTM_EMBEDDING_SIZE, 
-    hidden_dim=LSTM_HIDDEN_DIM, layers=LSTM_LAYERS,
+    hidden_dim=LSTM_HIDDEN_DIM, layers=LSTM_CLASSIFIER_FREE_LAYERS,
     families=FAMILIES
 )
 
