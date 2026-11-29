@@ -13,7 +13,7 @@ parser.add_argument("--lr", type=float, default=LSTM_CLASSIFIER_FREE_LEARNING_RA
 parser.add_argument("--embed", type=int, default=LSTM_CLASSIFIER_FREE_EMD)
 parser.add_argument("--dim", type=int, default=LSTM_CLASSIFIER_FREE_DIM)
 parser.add_argument("--layers", type=int, default=LSTM_CLASSIFIER_FREE_LAYERS)
-parser.add_argument("--epochs", type=int, default=20)
+parser.add_argument("--epochs", type=int, default=LSTM_CLASSIFIER_FREE_EPCOHS)
 parser.add_argument("--run-dir", type=Path, default=Path("runs/classifierFreeGuided"))
 args = parser.parse_args()
 
