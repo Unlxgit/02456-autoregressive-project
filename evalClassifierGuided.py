@@ -5,7 +5,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 from src.protgen.data import ProteinDataset, FAMILIES, total_tokens
 from src.protgen.models import LSTM, ClassifierGuidedClassifier, ClassifierGuided
-from utils import load_frozen_model
+from src.protgen.utils.utils import load_frozen_model
 from config import *
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -18,12 +18,12 @@ test_loader = DataLoader(test_data, batch_size=BATCH_SIZE, shuffle=False)
 
 # Frozen Model 
 model_generator = LSTM(vocab_size=total_tokens, embedding_dim=LSTM_EMBEDDING_SIZE, hidden_dim=LSTM_HIDDEN_DIM)
-model_generator_frozen = load_frozen_model(model_generator, torch.load("models/best_lstm.pt", weights_only=True))
+model_generator_frozen = load_frozen_model(model_generator, torch.load(LSTM_MODEL_PATH, weights_only=True))
 
 
 # classifier
 model_classifier = ClassifierGuidedClassifier(model_generator_frozen)
-model_classifier = load_frozen_model(model_classifier, torch.load("models/best_classifier.pt", weights_only=True))
+model_classifier = load_frozen_model(model_classifier, torch.load(CLASSIFIER_GUIDED_MODEL_PATH, weights_only=True))
 
 # classifier guided
 model_classifier_guided = ClassifierGuided(model_generator_frozen, model_classifier).to(Device)

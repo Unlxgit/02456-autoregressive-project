@@ -22,7 +22,7 @@ configs = [
 curves = {}
 for hidden, layers in configs:
     model = LSTM(LSTM_EMBEDDING_SIZE, hidden, layers, VOCAB_SIZE).to(DEVICE)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=LSTM_LEARNING_RATE)
     val_losses = []
 
     for epoch in range(EPOCHS):

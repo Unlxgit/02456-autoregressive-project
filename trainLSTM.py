@@ -8,7 +8,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--dim", type=int, default=LSTM_HIDDEN_DIM)
-parser.add_argument("--lr", type=float, default=LEARNING_RATE)
+parser.add_argument("--lr", type=float, default=LSTM_LEARNING_RATE)
 parser.add_argument("--embed", type=int, default=LSTM_EMBEDDING_SIZE)
 parser.add_argument("--epochs", type=int, default=LSTM_EPOCHS)
 parser.add_argument("--layers", type=int, default=LSTM_LAYERS)

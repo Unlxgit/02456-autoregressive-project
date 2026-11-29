@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--lr", type=float, default=LSTM_LEARNING_RATE)
+parser.add_argument("--lr", type=float, default=CLASSIFIER_GUIDED_LEARNING_RATE)
 parser.add_argument("--epochs", type=int, default=20)
 parser.add_argument("--run-dir", type=Path, default=Path("runs/classifierGuided"))
 args = parser.parse_args()
