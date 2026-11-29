@@ -59,10 +59,7 @@ def evaluate(model, dataloader):
         flat_pred = pred.reshape(-1, pred.size(-1))
         flat_target = target_class.reshape(-1) 
         valid_targets_flat = flat_target != -1
-        valid_targets = target_class != -1
-
-        print(valid_targets.shape, flat_target.shape, flat_pred.shape)
-        
+        valid_targets = target_class != -1        
 
         total_loss += F.cross_entropy(flat_pred, flat_target, ignore_index=-1, reduction="sum").item()
         total_correct += (flat_pred.argmax(-1)[valid_targets_flat] == flat_target[valid_targets_flat]).sum().item()
