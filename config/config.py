@@ -4,7 +4,11 @@ from torch.utils.data import DataLoader
 from src.protgen.models import LSTM
 from src.protgen.models import MLP
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = torch.device(
+    "cuda" if torch.cuda.is_available()
+    else "mps" if torch.backends.mps.is_available()
+    else "cpu"
+)
 
 # General
 BATCH_SIZE = 32
@@ -51,4 +55,3 @@ train_loader = DataLoader(train_data, batch_size=BATCH_SIZE, shuffle=True)
 val_loader = DataLoader(val_data, batch_size=BATCH_SIZE, shuffle=False)
 test_loader = DataLoader(test_data, batch_size=BATCH_SIZE, shuffle=False)
 
-DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'

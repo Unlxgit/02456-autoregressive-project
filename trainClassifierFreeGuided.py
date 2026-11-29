@@ -74,8 +74,12 @@ report_scores = [
     "",
 ]
 
+print(f"Starting training on device {DEVICE}")
+
+
 best_val_loss = float("inf")
 best_model_state = None
+
 
 for epoch in range(args.epochs):
     model.train()
@@ -108,10 +112,10 @@ for epoch in range(args.epochs):
     mean_training_loss = training_loss / len(train_loader)
     mean_validation_loss = validation_loss / len(val_loader)
 
-    if validation_loss < best_val_loss:
-        best_val_loss = validation_loss
+    if mean_validation_loss < best_val_loss:
+        best_val_loss = mean_validation_loss
         best_model_state = copy.deepcopy(model.state_dict())
-        torch.save(best_model_state, "models/best_classifier_free_guided.pt")
+        torch.save(best_model_state, args.run_dir / "best_classifier_free_guided.pt")
 
 
     #Print progress and loss

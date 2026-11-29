@@ -85,7 +85,7 @@ report_scores = [
 best_val_loss = float("inf")
 best_model_state = None
 
-print("Starting training...")
+print(f"Starting training on device {DEVICE}")
 
 for epoch in range(args.epochs):
     model_classifier.train()

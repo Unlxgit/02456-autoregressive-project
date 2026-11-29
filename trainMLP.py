@@ -18,7 +18,7 @@ parser.add_argument("--epochs", type=int, default=MLP_EPOCHS)
 parser.add_argument("--run-dir", type=Path, default=Path("runs/mlp"))
 args = parser.parse_args()
 
-args.run_dir.mkdir(parents=True, exist_ok=False)
+args.run_dir.mkdir(parents=True, exist_ok=True)
 
 #Model 
 model = MLP(embedding_dim=args.embed, hidden_dim=args.dim).to(DEVICE)
