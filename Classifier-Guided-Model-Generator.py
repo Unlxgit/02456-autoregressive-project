@@ -1,0 +1,83 @@
+import torch
+import torch.nn.functional as F
+from src.protgen.utils.utils import *
+from src.protgen.models import LSTM, ClassifierGuidedClassifier
+from src.protgen.data import total_tokens
+from config.config import *
+from src.protgen.data.make_data import ProteinDataset
+import csv
+import os
+  
+# Generates one protein steered toward a chosen family:
+def LSTM_generator(lstm, classifier, family, lambda_, max_sequence_length):
+
+    # Starting the sequence with the bos token:
+    sequence = [1]
+
+    with torch.no_grad():
+        for i in range(max_sequence_length):
+            # LSTM score for the sequence written so far
+            tokens = torch.tensor([sequence], dtype=torch.long)
+            hidden, (h, c) = lstm.rnn(lstm.embedding(tokens))
+            lstm_log_probs = F.log_softmax(lstm.out(hidden[:, -1, :]), dim=-1).squeeze(0)
+
+            # Family score for each possible next letter: 
+            family_log_probs = []
+            for token in range(lstm.vocab_size):
+                trial = torch.tensor([[token]], dtype=torch.long)
+                trial_hidden, _ = lstm.rnn(lstm.embedding(trial), (h, c))
+                class_log_probs = F.log_softmax(classifier.out(trial_hidden[:, -1, :]), dim=-1)
+                family_log_probs.append(class_log_probs[0, family])
+
+            # Scores = Combining the lstm next token log probabilities with the classifier's family log probabilities
+            scores = lstm_log_probs + lambda_ * torch.stack(family_log_probs)
+            output_probabilities = F.softmax(scores, dim=0)
+            token_prediction = torch.multinomial(output_probabilities, num_samples=1).item()
+
+            # Stop if the model predicts EOS
+            if token_prediction == 2:
+                print("End of sequence")
+                break
+
+            sequence.append(token_prediction)
+        
+
+        #Decoding the sequence: 
+        stripped_seq = sequence[1:]
+
+        string = ""
+        for token in stripped_seq:
+            string += decode_dict[token]
+
+        print(string)
+        print(f"Sequence length {len(stripped_seq)}")
+
+        return string
+
+# Generates n sequences and saves them to a CSV file:
+def generate_sequences(lstm, classifier, family, lambda_, n, max_sequence_length=129):
+    sequences = []
+    for _ in range(n):
+        sequences.append(LSTM_generator(lstm, classifier, family, lambda_, max_sequence_length))
+
+    path = f"results/sequences/classifier_guided_family{family}_lambda{lambda_}.csv"
+    with open(path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["sequence"])
+        for sequence in sequences:
+            writer.writerow([sequence])
+    return sequences
+
+lstm = LSTM(LSTM_EMBEDDING_SIZE, LSTM_HIDDEN_DIM, LSTM_LAYERS, VOCAB_SIZE)
+
+#loading the frozen LSTM model
+lstm = load_frozen_model(
+    lstm,
+    torch.load("models/best_lstm.pt", weights_only=True, map_location=torch.device("cpu")),
+)
+classifier = ClassifierGuidedClassifier(lstm)
+classifier = load_frozen_model(
+    classifier,
+    torch.load("models/best_classifier.pt", weights_only=True, map_location=torch.device("cpu")),
+)
+predictions = generate_sequences(lstm, classifier, family=1, lambda_=1, n=50) #family=1 is HPr and lamda=5 
