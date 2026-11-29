@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--lr", type=float, default=LEARNING_RATE)
+parser.add_argument("--lr", type=float, default=LSTM_LEARNING_RATE)
 parser.add_argument("--epochs", type=int, default=20)
 parser.add_argument("--run-dir", type=Path, default=Path("runs/classifierGuided"))
 args = parser.parse_args()
@@ -21,7 +21,7 @@ args.run_dir.mkdir(parents=True, exist_ok=True)
 
 # Frozen Model 
 model_generator = LSTM(LSTM_EMBEDDING_SIZE, LSTM_HIDDEN_DIM, LSTM_LAYERS, VOCAB_SIZE)
-model_generator_frozen = load_frozen_model(model_generator, torch.load("models/best_lstm.pt", weights_only=True))
+model_generator_frozen = load_frozen_model(model_generator, torch.load(LSTM_MODEL_PATH, weights_only=True))
 
 # classifier
 model_classifier = ClassifierGuidedClassifier(model_generator_frozen).to(DEVICE)
@@ -87,7 +87,7 @@ best_model_state = None
 
 print("Starting training...")
 
-for epoch in range(EPOCHS):
+for epoch in range(args.epochs):
     model_classifier.train()
     training_loss = 0
 
@@ -128,7 +128,7 @@ print(f"test perplexity: {torch.exp(torch.tensor(test_loss)):.2f}")
 
 report_scores.extend(["", f"Best validation loss: {best_val_loss}"])
 
-filename = (f"results_dim{args.dim}_embed{args.embed}_" f"lr{args.lr}_epochs{args.epochs}.txt")
+filename = (f"lr{args.lr}_epochs{args.epochs}.txt")
 report_path = args.run_dir / filename
 report_path.write_text("\n".join(report_scores) + "\n", encoding="utf-8")
 print(f"Saved report to {report_path}")

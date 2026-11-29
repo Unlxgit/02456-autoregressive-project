@@ -61,5 +61,5 @@ def generate_sequences(model, weights, n, max_sequence_length=129):
 
 #Calling the functions: 
 model = LSTM(LSTM_EMBEDDING_SIZE, LSTM_HIDDEN_DIM, LSTM_LAYERS, VOCAB_SIZE)
-weights = torch.load("models/best_lstm.pt", weights_only=True, map_location=torch.device("cpu"))
+weights = torch.load(LSTM_MODEL_PATH, weights_only=True, map_location=torch.device("cpu"))
 predictions = generate_sequences(model, weights, 50) #n=50 here

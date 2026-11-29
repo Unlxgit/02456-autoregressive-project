@@ -83,13 +83,13 @@ lstm = LSTM(LSTM_EMBEDDING_SIZE, LSTM_HIDDEN_DIM, LSTM_LAYERS, VOCAB_SIZE)
 #loading the frozen LSTM model
 lstm = load_frozen_model(
     lstm,
-    torch.load("models/best_lstm.pt", weights_only=True, map_location=DEVICE),
+    torch.load(LSTM_MODEL_PATH, weights_only=True, map_location=DEVICE),
 ).to(DEVICE)
 
 classifier = ClassifierGuidedClassifier(lstm)
 classifier = load_frozen_model(
     classifier,
-    torch.load("models/best_classifier.pt", weights_only=True, map_location=DEVICE),
+    torch.load(CLASSIFIER_GUIDED_MODEL_PATH, weights_only=True, map_location=DEVICE),
 ).to(DEVICE)
 
 model = ClassifierGuided(lstm, classifier)

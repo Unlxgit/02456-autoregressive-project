@@ -8,7 +8,6 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # General
 BATCH_SIZE = 32
-LEARNING_RATE = 1e-3
 EPOCHS = 10
 VOCAB_SIZE = len(total_tokens)
 
@@ -16,10 +15,14 @@ VOCAB_SIZE = len(total_tokens)
 LSTM_EMBEDDING_SIZE = 40
 LSTM_HIDDEN_DIM = 512
 LSTM_LAYERS = 2
-LSTM_MODEL_PATH = "models/best_classifier.pt"
+LSTM_LEARNING_RATE = 1e-3
 LSTM_EPOCHS = 25
+LSTM_MODEL_PATH = "models/best_LSTM.pt"
 
 # ClassifierGuidedClassifier
+CLASSIFIER_GUIDED_LEARNING_RATE = 3e-4
+CLASSIFIER_GUIDED_MODEL_PATH = "models/best_Classifier.pt"
+
 
 # LSTM Classifier Free Parameters
 LSTM_CLASSIFIER_FREE_DIM = 64
