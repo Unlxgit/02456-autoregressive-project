@@ -12,7 +12,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--dim", type=int, default=MLP_HIDDEN_DIM)
-parser.add_argument("--lr", type=float, default=LEARNING_RATE)
+parser.add_argument("--lr", type=float, default=MLP_LEARNING_RATE)
 parser.add_argument("--embed", type=int, default=MLP_EMBEDDING_SIZE)
 parser.add_argument("--epochs", type=int, default=MLP_EPOCHS)
 parser.add_argument("--run-dir", type=Path, default=Path("runs/mlp"))
@@ -69,6 +69,8 @@ report_scores = [
 
 best_val_loss = float("inf")
 best_model_state = None
+
+print(f"Starting training on device: {DEVICE}")
 
 for epoch in range(args.epochs):
     model.train()
