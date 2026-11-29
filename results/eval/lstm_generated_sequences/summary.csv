@@ -1,2 +1,2 @@
 setting,n,frac_valid,frac_unique,nearest_identity_median,mean_plddt
-lstm_generated_sequences,50.0,1.0,1.0,0.48206395960446036,80.7471710205078
+lstm_generated_sequences,100.0,0.99,1.0,0.59,86.39455926297892
