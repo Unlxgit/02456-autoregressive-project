@@ -6,12 +6,25 @@ from torch.utils.data import DataLoader
 from src.protgen.data import total_tokens
 from src.protgen.models import MLP
 from config.config import *
+import argparse
+from pathlib import Path
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--dim", type=int, default=MLP_HIDDEN_DIM)
+parser.add_argument("--lr", type=float, default=LEARNING_RATE)
+parser.add_argument("--embed", type=int, default=MLP_EMBEDDING_SIZE)
+parser.add_argument("--epochs", type=int, default=MLP_EPOCHS)
+parser.add_argument("--run-dir", type=Path, default=Path("runs/mlp"))
+args = parser.parse_args()
+
+args.run_dir.mkdir(parents=True, exist_ok=False)
 
 #Model 
-model = MLP_MODEL
+model = MLP(embedding_dim=args.embed, hidden_dim=args.dim).to(DEVICE)
 
 #Optimizer
-optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
+optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
 
 def compute_loss(model, input, target):
     raw_prediction = model(input)                                                   #Of size (B, 129, vocab_size)
@@ -46,10 +59,18 @@ def evaluate(model , dataloader):
     mean_loss = total_loss / total_tokens
     return mean_loss, total_correct / total_tokens
 
+report_scores = [
+    f"Hidden dimension: {args.dim}",
+    f"Embedding size: {args.embed}",
+    f"AdamW learning rate: {args.lr}",
+    f"Epochs: {args.epochs}",
+    "",
+]
+
 best_val_loss = float("inf")
 best_model_state = None
 
-for epoch in range(EPOCHS):
+for epoch in range(args.epochs):
     model.train()
     training_loss = 0
 
@@ -64,32 +85,19 @@ for epoch in range(EPOCHS):
 
         training_loss += loss.item()
 
-    #Set model to eval 
-    model.eval()
-
-    validation_loss = 0
-
-    with torch.no_grad():
-        for input_tokens, target_tokens, _, _ in val_loader:
-            input_tokens = input_tokens.to(DEVICE)
-            target_tokens = target_tokens.to(DEVICE)    
-        
-            loss = compute_loss(model, input_tokens, target_tokens)
-            validation_loss += loss.item()
-
     mean_training_loss = training_loss / len(train_loader)
-    mean_validation_loss = validation_loss / len(val_loader)
+    val_loss, val_accuracy = evaluate(model, val_loader)
 
-    if validation_loss < best_val_loss:
-        best_val_loss = validation_loss
+    if val_loss < best_val_loss:
+        best_val_loss = val_loss
         best_model_state = copy.deepcopy(model.state_dict())
-        torch.save(best_model_state, "models/best_MLP.pt")
-
+        torch.save(best_model_state, args.run_dir / "best_MLP.pt")
 
 
     #Print progress and loss
-
-    print(f"epoch {epoch}  train loss {mean_training_loss}  val loss {mean_validation_loss}")
+    line = (f"Epoch {epoch + 1} | train loss {mean_training_loss:.4f} | " f"val loss {val_loss:.4f} | val accuracy {val_accuracy:.1%}")
+    print(line)
+    report_scores.append(line)
 
 
 model.load_state_dict(best_model_state)
@@ -99,3 +107,10 @@ print(f"\nbest val loss: {best_val_loss:.4f}")
 print(f"test loss:     {test_loss:.4f}")
 print(f"test accuracy: {test_accuracy:.1%}")
 print(f"test perplexity: {torch.exp(torch.tensor(test_loss)):.2f}")
+
+report_scores.extend(["", f"Best validation loss: {best_val_loss}"])
+
+filename = (f"results_dim{args.dim}_embed{args.embed}_" f"lr{args.lr}_epochs{args.epochs}.txt")
+report_path = args.run_dir / filename
+report_path.write_text("\n".join(report_scores) + "\n", encoding="utf-8")
+print(f"Saved report to {report_path}")

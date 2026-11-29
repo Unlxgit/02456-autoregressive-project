@@ -2,11 +2,26 @@ import copy
 import torch 
 import torch.nn.functional as F
 from config.config import *
+import argparse
+from pathlib import Path
 
-model = LSTM_MODEL
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--dim", type=int, default=LSTM_HIDDEN_DIM)
+parser.add_argument("--lr", type=float, default=LEARNING_RATE)
+parser.add_argument("--embed", type=int, default=LSTM_EMBEDDING_SIZE)
+parser.add_argument("--epochs", type=int, default=LSTM_EPOCHS)
+parser.add_argument("--layers", type=int, default=LSTM_LAYERS)
+parser.add_argument("--run-dir", type=Path, default=Path("runs/lstm"))
+args = parser.parse_args()
+
+args.run_dir.mkdir(parents=True, exist_ok=True)
+
+#Load model
+model = LSTM(args.embed, args.dim, args.layers, VOCAB_SIZE).to(DEVICE)
 
 #Optimizer
-optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
+optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
 
 def compute_loss(model, input, target):
     raw_prediction = model(input)    
@@ -39,10 +54,18 @@ def evaluate(model , dataloader):
     mean_loss = total_loss / total_tokens
     return mean_loss, total_correct / total_tokens
 
+report_scores = [
+    f"Hidden dimension: {args.dim}",
+    f"Embedding size: {args.embed}",
+    f"AdamW learning rate: {args.lr}",
+    f"Epochs: {args.epochs}",
+    "",
+]
+
 best_val_loss = float("inf")
 best_model_state = None
 
-for epoch in range(EPOCHS):
+for epoch in range(args.epochs):
     model.train()
     training_loss = 0
 
@@ -56,27 +79,18 @@ for epoch in range(EPOCHS):
         training_loss += loss.item()
     
 
-    #Set model to eval 
-    model.eval()
-
-    validation_loss = 0
-
-    with torch.no_grad():
-        for input_tokens, target_tokens, _, _ in val_loader:
-            loss = compute_loss(model, input_tokens, target_tokens)
-            validation_loss += loss.item()
-
-
     mean_training_loss = training_loss / len(train_loader)
-    mean_validation_loss = validation_loss / len(val_loader)
+    val_loss, val_accuracy = evaluate(model, val_loader)
 
-    if validation_loss < best_val_loss:
-        best_val_loss = validation_loss
+    if val_loss < best_val_loss:
+        best_val_loss = val_loss
         best_model_state = copy.deepcopy(model.state_dict())
-        torch.save(best_model_state, "models/best_lstm.pt")
+        torch.save(best_model_state, args.run_dir / "best_LSTM.pt")
 
-
-    print(f"epoch {epoch}  train loss {mean_training_loss}  val loss {mean_validation_loss}")
+    #Print progress and loss
+    line = (f"Epoch {epoch + 1} | train loss {mean_training_loss:.4f} | " f"val loss {val_loss:.4f} | val accuracy {val_accuracy:.1%}")
+    print(line)
+    report_scores.append(line)
 
 
 model.load_state_dict(best_model_state)
@@ -86,3 +100,10 @@ print(f"\nbest val loss: {best_val_loss:.4f}")
 print(f"test loss:     {test_loss:.4f}")
 print(f"test accuracy: {test_accuracy:.1%}")
 print(f"test perplexity: {torch.exp(torch.tensor(test_loss)):.2f}")
+
+report_scores.extend(["", f"Best validation loss: {best_val_loss}"])
+
+filename = (f"results_dim{args.dim}_embed{args.embed}_" f"lr{args.lr}_epochs{args.epochs}.txt")
+report_path = args.run_dir / filename
+report_path.write_text("\n".join(report_scores) + "\n", encoding="utf-8")
+print(f"Saved report to {report_path}")
