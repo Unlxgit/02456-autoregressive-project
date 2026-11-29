@@ -40,7 +40,7 @@ class ClassifierGuidedClassifier(nn.Module):
 
         _, (h_i, c_i) = self.frozen_model.rnn(embeddings[:, 0:1])
         predictions = []
-        for i in range(129):
+        for i in range(token_ids.shape[1]):
 
             if i != 0: 
                 _, (h_i, c_i) = self.frozen_model.rnn(embeddings[:, i:i+1], (h_i, c_i))

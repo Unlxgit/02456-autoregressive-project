@@ -1,7 +1,7 @@
 import torch
 import torch.nn.functional as F
 from src.protgen.utils.utils import *
-from src.protgen.models import LSTM, ClassifierGuidedClassifier
+from src.protgen.models import LSTM, ClassifierGuidedClassifier, ClassifierGuided
 from src.protgen.data import total_tokens
 from config.config import *
 from src.protgen.data.make_data import ProteinDataset
@@ -9,28 +9,16 @@ import csv
 import os
   
 # Generates one protein steered toward a chosen family:
-def LSTM_generator(lstm, classifier, family, lambda_, max_sequence_length):
-
-    # Starting the sequence with the bos token:
-    sequence = [1]
-
+def LSTM_generator(model, family, lambda_, max_sequence_length, sequence=[1]):
+    start_index = len(sequence) - 1
     with torch.no_grad():
-        for i in range(max_sequence_length):
+        for i in range(start_index, max_sequence_length):
             # LSTM score for the sequence written so far
             tokens = torch.tensor([sequence], dtype=torch.long)
-            hidden, (h, c) = lstm.rnn(lstm.embedding(tokens))
-            lstm_log_probs = F.log_softmax(lstm.out(hidden[:, -1, :]), dim=-1).squeeze(0)
+            family_tensor = torch.tensor([family], dtype=torch.int32)
+            
+            scores = model.evaluate(tokens, family_tensor, lambda_)[:, -1, :].squeeze(0)
 
-            # Family score for each possible next letter: 
-            family_log_probs = []
-            for token in range(lstm.vocab_size):
-                trial = torch.tensor([[token]], dtype=torch.long)
-                trial_hidden, _ = lstm.rnn(lstm.embedding(trial), (h, c))
-                class_log_probs = F.log_softmax(classifier.out(trial_hidden[:, -1, :]), dim=-1)
-                family_log_probs.append(class_log_probs[0, family])
-
-            # Scores = Combining the lstm next token log probabilities with the classifier's family log probabilities
-            scores = lstm_log_probs + lambda_ * torch.stack(family_log_probs)
             output_probabilities = F.softmax(scores, dim=0)
             token_prediction = torch.multinomial(output_probabilities, num_samples=1).item()
 
@@ -55,12 +43,34 @@ def LSTM_generator(lstm, classifier, family, lambda_, max_sequence_length):
         return string
 
 # Generates n sequences and saves them to a CSV file:
-def generate_sequences(lstm, classifier, family, lambda_, n, max_sequence_length=129):
+def generate_sequences(model, family, lambda_, n, max_sequence_length=129, partial_sequence_length=None):
     sequences = []
-    for _ in range(n):
-        sequences.append(LSTM_generator(lstm, classifier, family, lambda_, max_sequence_length))
+    sample_sequences = []
+    if partial_sequence_length:
+        while len(sample_sequences) < n:
+            for input_tokens, target_tokens, target_class, _ in val_loader:
+                for idx, class_ in enumerate(target_class):
+                    if len(sample_sequences) >= n:
+                        break
+                    if class_ != family:
+                        continue
+                    partial_sequence = input_tokens[idx, :partial_sequence_length].tolist()
+                    if partial_sequence[-1] in [0, 1, 2]:
+                        continue
+                    sample_sequences.append(partial_sequence)
+                if len(sample_sequences) >= n:
+                    break
 
-    path = f"results/sequences/classifier_guided_family{family}_lambda{lambda_}.csv"
+    for i in range(n):
+        if partial_sequence_length:
+            sequences.append(LSTM_generator(model, family, lambda_, max_sequence_length, sequence=sample_sequences[i]))
+        else:
+            sequences.append(LSTM_generator(model, family, lambda_, max_sequence_length))
+    if partial_sequence_length:
+        path = f"results/sequences/classifier_guided_family{family}_lambda{lambda_}_partial_sequence_length{partial_sequence_length}.csv"
+    else: 
+        path = f"results/sequences/classifier_guided_family{family}_lambda{lambda_}.csv"
+
     with open(path, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["sequence"])
@@ -73,11 +83,15 @@ lstm = LSTM(LSTM_EMBEDDING_SIZE, LSTM_HIDDEN_DIM, LSTM_LAYERS, VOCAB_SIZE)
 #loading the frozen LSTM model
 lstm = load_frozen_model(
     lstm,
-    torch.load("models/best_lstm.pt", weights_only=True, map_location=torch.device("cpu")),
-)
+    torch.load("models/best_lstm.pt", weights_only=True, map_location=DEVICE),
+).to(DEVICE)
+
 classifier = ClassifierGuidedClassifier(lstm)
 classifier = load_frozen_model(
     classifier,
-    torch.load("models/best_classifier.pt", weights_only=True, map_location=torch.device("cpu")),
-)
-predictions = generate_sequences(lstm, classifier, family=1, lambda_=1, n=50) #family=1 is HPr and lamda=5 
+    torch.load("models/best_classifier.pt", weights_only=True, map_location=DEVICE),
+).to(DEVICE)
+
+model = ClassifierGuided(lstm, classifier)
+
+predictions = generate_sequences(model, family=1, lambda_=1, n=50, partial_sequence_length=10) #family=1 is HPr and lamda=5 
