@@ -9,7 +9,8 @@ import csv
 import os
   
 # Generates one protein steered toward a chosen family:
-def LSTM_generator(model, family, lambda_, max_sequence_length, sequence=[1]):
+def LSTM_generator(model, family, lambda_, max_sequence_length, sequence=None):
+    sequence = [1] if sequence is None else list(sequence)
     start_index = len(sequence) - 1
     with torch.no_grad():
         for i in range(start_index, max_sequence_length):
@@ -94,21 +95,22 @@ classifier = load_frozen_model(
 
 model = ClassifierGuided(lstm, classifier)
 
-predictions = generate_sequences(model, family=0, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=2, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=4, n=25) #family=1 is HPr and lamda=5 
-
-
-predictions = generate_sequences(model, family=1, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=2, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=4, n=25) #family=1 is HPr and lamda=5 
-
-predictions = generate_sequences(model, family=2, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=2, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=4, n=25) #family=1 is HPr and lamda=5 
+# superseded by sweep_classifier_guided.py; these run on import
+# predictions = generate_sequences(model, family=0, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=0, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=0, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=0, lambda_=2, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=0, lambda_=4, n=25) #family=1 is HPr and lamda=5 
+#
+#
+# predictions = generate_sequences(model, family=1, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=1, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=1, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=1, lambda_=2, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=1, lambda_=4, n=25) #family=1 is HPr and lamda=5 
+#
+# predictions = generate_sequences(model, family=2, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=2, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=2, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=2, lambda_=2, n=25) #family=1 is HPr and lamda=5 
+# predictions = generate_sequences(model, family=2, lambda_=4, n=25) #family=1 is HPr and lamda=5

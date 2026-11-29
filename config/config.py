@@ -9,6 +9,7 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # General
 BATCH_SIZE = 32
 EPOCHS = 10
+VOCAB = {token: index for index, token in enumerate(total_tokens)}
 VOCAB_SIZE = len(total_tokens)
 
 # LSTM
