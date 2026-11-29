@@ -17,7 +17,7 @@ def LSTM_generator(model, family, lambda_, max_sequence_length, sequence=[1]):
             tokens = torch.tensor([sequence], dtype=torch.long)
             family_tensor = torch.tensor([family], dtype=torch.int32)
             
-            scores = model.evaluate(tokens, family_tensor, lambda_)[:, -1, :].squeeze(0)
+            scores = model(tokens, family_tensor, lambda_)[:, -1, :].squeeze(0)
 
             output_probabilities = F.softmax(scores, dim=0)
             token_prediction = torch.multinomial(output_probabilities, num_samples=1).item()
@@ -94,4 +94,35 @@ classifier = load_frozen_model(
 
 model = ClassifierGuided(lstm, classifier)
 
-predictions = generate_sequences(model, family=1, lambda_=1, n=50, partial_sequence_length=10) #family=1 is HPr and lamda=5 
+
+predictions = generate_sequences(model, family=0, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=0, lambda_=1, n=25, partial_sequence_length=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=0, lambda_=1, n=25, partial_sequence_length=50) #family=1 is HPr and lamda=5 
+
+predictions = generate_sequences(model, family=1, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=1, lambda_=1, n=25, partial_sequence_length=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=1, lambda_=1, n=25, partial_sequence_length=50) #family=1 is HPr and lamda=5 
+
+predictions = generate_sequences(model, family=2, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=2, lambda_=1, n=25, partial_sequence_length=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=2, lambda_=1, n=25, partial_sequence_length=50) #family=1 is HPr and lamda=5 
+
+
+predictions = generate_sequences(model, family=0, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=0, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=0, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=0, lambda_=2, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=0, lambda_=4, n=25) #family=1 is HPr and lamda=5 
+
+
+predictions = generate_sequences(model, family=1, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=1, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=1, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=1, lambda_=2, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=1, lambda_=4, n=25) #family=1 is HPr and lamda=5 
+
+predictions = generate_sequences(model, family=2, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=2, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=2, lambda_=1, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=2, lambda_=2, n=25) #family=1 is HPr and lamda=5 
+predictions = generate_sequences(model, family=2, lambda_=4, n=25) #family=1 is HPr and lamda=5 

@@ -30,12 +30,16 @@ class ClassifierGuidedClassifier(nn.Module):
         # we basically need to expand the token_ids by trying out the next 23 possible tokens and getting the class predictions for each of them
         # this is crazy inefficient as we would have to do 129 * 23 extra calculations per sequence if we expand all options
         # if we somehow manage to reuse the hidden state from the previous generation than we save lots of complexity
+
+        DEVICE = next(self.parameters()).device
+        token_ids = token_ids.to(DEVICE)
+        targets = targets.to(DEVICE)
         embeddings = self.frozen_model.embedding(token_ids)
 
         # prepare embedding to avoid recreation
         preped_embeddings = []
         for embedding_value in range(self.frozen_model.vocab_size):
-            input = full((token_ids.shape[0],1), embedding_value, dtype=int32)
+            input = full((token_ids.shape[0],1), embedding_value, dtype=int32).to(DEVICE)
             preped_embeddings.append(self.frozen_model.embedding(input))
 
         _, (h_i, c_i) = self.frozen_model.rnn(embeddings[:, 0:1])
@@ -51,7 +55,7 @@ class ClassifierGuidedClassifier(nn.Module):
                 hidden_state, _ = self.frozen_model.rnn(embedding_value, (h_i, c_i))
                 out = self.out(hidden_state).log_softmax(dim=-1)
                 
-                target_accuracy.append(out[arange(token_ids.shape[0]), 0, targets])
+                target_accuracy.append(out[arange(token_ids.shape[0]), 0, targets].to("cpu"))
             predictions.append(target_accuracy)
 
         return tensor(np.array(predictions)).permute(2, 0, 1)
