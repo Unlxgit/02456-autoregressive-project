@@ -1,12 +1,11 @@
 import copy
 import torch 
 import torch.nn.functional as F
-import matplotlib.pyplot as plt
 from src.protgen.data import total_tokens
 from src.protgen.models import ClassifierFreeGuided
 from config.config import *
 import random
-import numpy as np
+
 
 
 #Model 
@@ -34,8 +33,7 @@ def evaluate(model , dataloader):
     #Put model into eval mode
     model.eval()
     total_loss, total_correct, total_tokens = 0, 0, 0
-    correct_over_index = [0] * 129
-    total_sequences_over_index = [0] * 129
+    
     for input_tokens, target_tokens, target_class, _ in dataloader:
         pred = model.evaluate(input_tokens, target_class)
 
@@ -47,9 +45,7 @@ def evaluate(model , dataloader):
         total_loss += F.cross_entropy(flat_pred, flat_target, ignore_index=-1, reduction="sum").item()
         total_correct += (flat_pred.argmax(-1)[valid_targets] == flat_target[valid_targets]).sum().item()
         total_tokens += valid_targets.sum().item()
-        for i in range(129):
-            correct_over_index[i] += (flat_pred.argmax(-1)[valid_targets] == flat_target[valid_targets])[i].sum().item()
-            total_sequences_over_index[i] += valid_targets.sum().item()
+
     
     mean_loss = total_loss / total_tokens
     accuracy = total_correct / total_tokens
@@ -106,9 +102,3 @@ print(f"test loss:     {test_loss:.4f}")
 print(f"test accuracy: {test_accuracy:.1%}")
 
 print(f"test perplexity: {torch.exp(torch.tensor(test_loss)):.2f}")
-plt.figure(figsize=(10, 5))
-plt.plot(range(129), np.array(correct_over_index) / np.array(total_sequences_over_index))
-plt.xlabel("Token Index")
-plt.ylabel("Accuracy")
-plt.title("Accuracy of Classifier as Information about Protein Increases")
-plt.savefig("results/plots/correct_predictions_over_index.png")

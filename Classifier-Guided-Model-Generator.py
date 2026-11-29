@@ -94,20 +94,6 @@ classifier = load_frozen_model(
 
 model = ClassifierGuided(lstm, classifier)
 
-
-predictions = generate_sequences(model, family=0, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=1, n=25, partial_sequence_length=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=1, n=25, partial_sequence_length=50) #family=1 is HPr and lamda=5 
-
-predictions = generate_sequences(model, family=1, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=1, n=25, partial_sequence_length=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=1, n=25, partial_sequence_length=50) #family=1 is HPr and lamda=5 
-
-predictions = generate_sequences(model, family=2, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=1, n=25, partial_sequence_length=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=1, n=25, partial_sequence_length=50) #family=1 is HPr and lamda=5 
-
-
 predictions = generate_sequences(model, family=0, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
 predictions = generate_sequences(model, family=0, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
 predictions = generate_sequences(model, family=0, lambda_=1, n=25) #family=1 is HPr and lamda=5 

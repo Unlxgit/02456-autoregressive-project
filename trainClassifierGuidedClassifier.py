@@ -7,6 +7,8 @@ from src.protgen.utils.utils import load_frozen_model
 from config.config import *
 import argparse
 from pathlib import Path
+import numpy as np
+import matplotlib.pyplot as plt
 
 
 parser = argparse.ArgumentParser()
@@ -49,21 +51,32 @@ def evaluate(model, dataloader):
     #Put model into eval mode
     model.eval()
     total_loss, total_correct, total_tokens = 0, 0, 0
-
+    correct_over_index = [0] * 129
+    total_sequences_over_index = [0] * 129
     for input_tokens, target_tokens, target_class, _ in dataloader:
         pred = model(input_tokens)
         target_class = build_class_target(target_tokens, target_class)
         flat_pred = pred.reshape(-1, pred.size(-1))
         flat_target = target_class.reshape(-1) 
-        valid_targets = flat_target != -1
+        valid_targets_flat = flat_target != -1
+        valid_targets = target_class != -1
+
+        print(valid_targets.shape, flat_target.shape, flat_pred.shape)
         
 
         total_loss += F.cross_entropy(flat_pred, flat_target, ignore_index=-1, reduction="sum").item()
-        total_correct += (flat_pred.argmax(-1)[valid_targets] == flat_target[valid_targets]).sum().item()
-        total_tokens += valid_targets.sum().item()
+        total_correct += (flat_pred.argmax(-1)[valid_targets_flat] == flat_target[valid_targets_flat]).sum().item()
+        total_tokens += valid_targets_flat.sum().item()
+
+        correct_preds = (pred.argmax(dim=-1) == target_class) & valid_targets
+
+        for i in range(129):
+            correct_over_index[i] += (correct_preds[:, i]).sum().item()
+            total_sequences_over_index[i] += valid_targets[:, i].sum().item()
 
     mean_loss = total_loss / total_tokens
-    return mean_loss, total_correct / total_tokens
+    return mean_loss, total_correct / total_tokens, correct_over_index, total_sequences_over_index
+
 
 
 report_scores = [
@@ -94,7 +107,7 @@ for epoch in range(EPOCHS):
     
 
     mean_training_loss = training_loss / len(train_loader)
-    val_loss, val_accuracy = evaluate(model_classifier, val_loader)
+    val_loss, val_accuracy, _, _ = evaluate(model_classifier, val_loader)
 
     if val_loss < best_val_loss:
         best_val_loss = val_loss
@@ -109,7 +122,7 @@ for epoch in range(EPOCHS):
 
 
 model_classifier.load_state_dict(best_model_state)
-test_loss, test_accuracy = evaluate(model_classifier, test_loader)
+test_loss, test_accuracy, correct_over_index, total_sequences_over_index = evaluate(model_classifier, test_loader)
 
 print(f"\nbest val loss: {best_val_loss:.4f}")
 print(f"test loss:     {test_loss:.4f}")
@@ -122,3 +135,12 @@ filename = (f"results_dim{args.dim}_embed{args.embed}_" f"lr{args.lr}_epochs{arg
 report_path = args.run_dir / filename
 report_path.write_text("\n".join(report_scores) + "\n", encoding="utf-8")
 print(f"Saved report to {report_path}")
+print( "Correct over index:", correct_over_index)
+print( "Total sequences over index:", total_sequences_over_index)
+plt.figure(figsize=(10, 5))
+plt.plot(range(129), np.array(correct_over_index) / np.array(total_sequences_over_index))
+plt.xlabel("Token Index")
+plt.ylabel("Accuracy")
+plt.title("Accuracy of Classifier as Information about Protein Increases")
+plt.tight_layout()
+plt.savefig("results/plots/correct_predictions_over_index.png")
