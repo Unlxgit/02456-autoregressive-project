@@ -31,10 +31,11 @@ LSTM_CLASSIFIER_FREE_LAYERS = 3
 
 
 # MLP
-MLP_EMBEDDING_SIZE = 25
-MLP_HIDDEN_DIM = 64
+MLP_EMBEDDING_SIZE = 40
+MLP_HIDDEN_DIM = 256
 MLP_LEARNING_RATE = 1e-3
-MLP_EPOCHS = 25
+MLP_EPOCHS = 20
+MLP_MODEL_PATH = "models/best_MLP.pt"
 
 #Load data
 train_data = ProteinDataset(path_to_data="data/train.csv")

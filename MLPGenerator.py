@@ -61,5 +61,5 @@ def generate_sequences(model, weights, n, max_sequence_length=129):
 
 #Calling the functions: 
 model = MLP(vocab_size=total_tokens, embedding_dim=MLP_EMBEDDING_SIZE, hidden_dim=MLP_HIDDEN_DIM)
-weights = torch.load("models/best_MLP.pt", weights_only=True)
-predictions = generate_sequences(model, weights, 50) #n=50 here
+weights = torch.load(MLP_MODEL_PATH, weights_only=True)
+predictions = generate_sequences(model, weights, 100) #n=50 here
