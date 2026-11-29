@@ -5,18 +5,32 @@ from src.protgen.data import total_tokens
 from src.protgen.models import ClassifierFreeGuided
 from config.config import *
 import random
+import argparse
+from pathlib import Path
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--lr", type=float, default=LSTM_CLASSIFIER_FREE_LEARNING_RATE)
+parser.add_argument("--embed", type=int, default=LSTM_CLASSIFIER_FREE_EMD)
+parser.add_argument("--dim", type=int, default=LSTM_CLASSIFIER_FREE_DIM)
+parser.add_argument("--layers", type=int, default=LSTM_CLASSIFIER_FREE_LAYERS)
+parser.add_argument("--epochs", type=int, default=20)
+parser.add_argument("--run-dir", type=Path, default=Path("runs/classifierFreeGuided"))
+args = parser.parse_args()
+
+args.run_dir.mkdir(parents=True, exist_ok=True)
 
 
 
 #Model 
 model = ClassifierFreeGuided(
-    vocab_size=total_tokens, embedding_dim=LSTM_EMBEDDING_SIZE, 
-    hidden_dim=LSTM_HIDDEN_DIM, layers=LSTM_CLASSIFIER_FREE_LAYERS,
+    vocab_size=total_tokens, embedding_dim=args.embed, 
+    hidden_dim=args.dim, layers=args.layers,
     families=FAMILIES
-)
+).to(DEVICE)
 
 #Optimizer
-optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
+optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
 
 def compute_loss(model, input, target, target_class):
     raw_prediction = model(input, target_class)    
@@ -51,10 +65,19 @@ def evaluate(model , dataloader):
     accuracy = total_correct / total_tokens
     return mean_loss, accuracy, correct_over_index, total_sequences_over_index
 
+report_scores = [
+    f"Hidden dimension: {args.dim}",
+    f"Hidden layers: {args.layers}",
+    f"Embedding size: {args.embed}",
+    f"AdamW learning rate: {args.lr}",
+    f"Epochs: {args.epochs}",
+    "",
+]
+
 best_val_loss = float("inf")
 best_model_state = None
 
-for epoch in range(EPOCHS):
+for epoch in range(args.epochs):
     model.train()
     training_loss = 0
 
@@ -91,7 +114,10 @@ for epoch in range(EPOCHS):
         torch.save(best_model_state, "models/best_classifier_free_guided.pt")
 
 
-    print(f"epoch {epoch}  train loss {mean_training_loss}  val loss {mean_validation_loss}")
+    #Print progress and loss
+    line = (f"Epoch {epoch + 1} | train loss {mean_training_loss:.4f} | " f"val loss {mean_validation_loss:.4f}")
+    print(line)
+    report_scores.append(line)
 
 
 model.load_state_dict(best_model_state)
@@ -102,3 +128,10 @@ print(f"test loss:     {test_loss:.4f}")
 print(f"test accuracy: {test_accuracy:.1%}")
 
 print(f"test perplexity: {torch.exp(torch.tensor(test_loss)):.2f}")
+
+report_scores.extend(["", f"Best validation loss: {best_val_loss}"])
+
+filename = (f"results_dim{args.dim}_embed{args.embed}_" f"lr{args.lr}_epochs{args.epochs}.txt")
+report_path = args.run_dir / filename
+report_path.write_text("\n".join(report_scores) + "\n", encoding="utf-8")
+print(f"Saved report to {report_path}")
