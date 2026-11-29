@@ -4,7 +4,6 @@ import torch.nn.functional as F
 from src.protgen.data import total_tokens
 from src.protgen.models import ClassifierFreeGuided
 from config.config import *
-import random
 import argparse
 from pathlib import Path
 
@@ -21,7 +20,6 @@ args = parser.parse_args()
 args.run_dir.mkdir(parents=True, exist_ok=True)
 
 
-
 #Model 
 model = ClassifierFreeGuided(
     vocab_size=total_tokens, embedding_dim=args.embed, 
@@ -36,7 +34,7 @@ def compute_loss(model, input, target, target_class):
     raw_prediction = model(input, target_class)    
     return F.cross_entropy(
                             raw_prediction.reshape(-1, raw_prediction.size(-1)),    #Reshapes to (B*129, vocab_size)
-                            target.reshape(-1),                                     # Reshaped to (B*129,)
+                            target.reshape(-1).to(DEVICE),                          # Reshaped to (B*129,)
                             ignore_index=-1                                         # Skips positions after the end
                            )
 
@@ -49,21 +47,19 @@ def evaluate(model , dataloader):
     total_loss, total_correct, total_tokens = 0, 0, 0
     
     for input_tokens, target_tokens, target_class, _ in dataloader:
-        pred = model.evaluate(input_tokens, target_class)
+        pred = model(input_tokens, target_class)
 
         flat_pred = pred.reshape(-1, pred.size(-1))
-        flat_target = target_tokens.reshape(-1) 
+        flat_target = target_tokens.reshape(-1).to(DEVICE) 
         valid_targets = flat_target != -1
         
-
         total_loss += F.cross_entropy(flat_pred, flat_target, ignore_index=-1, reduction="sum").item()
         total_correct += (flat_pred.argmax(-1)[valid_targets] == flat_target[valid_targets]).sum().item()
         total_tokens += valid_targets.sum().item()
 
-    
     mean_loss = total_loss / total_tokens
     accuracy = total_correct / total_tokens
-    return mean_loss, accuracy, correct_over_index, total_sequences_over_index
+    return mean_loss, accuracy
 
 report_scores = [
     f"Hidden dimension: {args.dim}",
@@ -86,9 +82,9 @@ for epoch in range(args.epochs):
     training_loss = 0
 
     for input_tokens, target_tokens, target_class, _ in train_loader:
-        if random.random() < 0.2:
-            # the null class is indexed at the end, len(FAMILIES)
-            target_class = torch.full(target_class.shape, len(FAMILIES), dtype=torch.int32)
+        #Drop the label per sequence so the model also learns the unconditional distribution
+        drop_label = torch.rand(target_class.shape) < LSTM_CLASSIFIER_FREE_DROP_RATE
+        target_class = target_class.masked_fill(drop_label, model.null_class)
         loss = compute_loss(model, input_tokens, target_tokens, target_class)
         
         optimizer.zero_grad()
@@ -125,7 +121,7 @@ for epoch in range(args.epochs):
 
 
 model.load_state_dict(best_model_state)
-test_loss, test_accuracy, correct_over_index, total_sequences_over_index = evaluate(model, test_loader)
+test_loss, test_accuracy = evaluate(model, test_loader)
 
 print(f"\nbest val loss: {best_val_loss:.4f}")
 print(f"test loss:     {test_loss:.4f}")
