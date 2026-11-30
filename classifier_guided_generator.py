@@ -5,6 +5,7 @@ from src.protgen.models import LSTM, ClassifierGuidedClassifier, ClassifierGuide
 from src.protgen.data import total_tokens
 from config.config import *
 from src.protgen.data.make_data import ProteinDataset
+import pandas as pd
 import csv
 import os
   
@@ -82,16 +83,7 @@ def generate_sequences(model, family, lambda_, n, max_sequence_length=129, parti
             sequences.append(LSTM_generator(model, family, lambda_, max_sequence_length, sequence=sample_sequences[i]))
         else:
             sequences.append(LSTM_generator(model, family, lambda_, max_sequence_length))
-    if partial_sequence_length:
-        path = f"results/sequences/classifier_guided_family{family}_lambda{lambda_}_partial_sequence_length{partial_sequence_length}.csv"
-    else: 
-        path = f"results/sequences/classifier_guided_family{family}_lambda{lambda_}.csv"
 
-    with open(path, "w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(["sequence"])
-        for sequence in sequences:
-            writer.writerow([sequence])
     return sequences
 
 lstm = LSTM(LSTM_EMBEDDING_SIZE, LSTM_HIDDEN_DIM, LSTM_LAYERS, VOCAB_SIZE)
@@ -110,22 +102,25 @@ classifier = load_frozen_model(
 
 model = ClassifierGuided(lstm, classifier)
 
-# superseded by sweep_classifier_guided.py; these run on import
-predictions = generate_sequences(model, family=0, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=2, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=0, lambda_=4, n=25) #family=1 is HPr and lamda=5 
 
+def analyze_sequences(families=[0, 1, 2], lambdas=[0.25, 0.5, 1, 2, 4], n=25):
+    settings_map = {}
+    for family in families:
+        for lambda_ in lambdas:
+            predictions = generate_sequences(model, family=family, lambda_=lambda_, n=n)
+            settings_map[(family, lambda_)] = predictions
+    # Save the results to a CSV file
+    tmp = []
+    for (family, lambda_), sequences in settings_map.items():
+        for sequence in sequences:
+            tmp.append({
+                "family": family,
+                "lambda": lambda_,
+                "sequence": sequence
+            })
+    tmp = pd.DataFrame(tmp)
+    tmp.to_csv("results/sequences/classifier_guided_family.csv", index=False)
 
-predictions = generate_sequences(model, family=1, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=2, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=1, lambda_=4, n=25) #family=1 is HPr and lamda=5 
+analyze_sequences()
 
-predictions = generate_sequences(model, family=2, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=0.5, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=1, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=2, n=25) #family=1 is HPr and lamda=5 
-predictions = generate_sequences(model, family=2, lambda_=4, n=25) #family=1 is HPr and lamda=5
+# analyze the generated sequences. We want to probably plot how for each protein family makes sense on average. 
