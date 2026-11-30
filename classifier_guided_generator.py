@@ -119,7 +119,7 @@ def analyze_sequences(families=[0, 1, 2], lambdas=[0.25, 0.5, 1, 2, 4], n=25):
                 "sequence": sequence
             })
     tmp = pd.DataFrame(tmp)
-    tmp.to_csv("results/sequences/classifier_guided_family.csv", index=False)
+    tmp.to_csv("results/sequences/classifier_guided_sequences.csv", index=False)
 
 analyze_sequences()
 
