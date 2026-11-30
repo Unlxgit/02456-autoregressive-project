@@ -6,6 +6,7 @@ from src.protgen.data import total_tokens
 from config.config import *
 from src.protgen.data.make_data import ProteinDataset
 import pandas as pd
+import matplotlib.pyplot as plt
 import csv
 import os
   
@@ -103,7 +104,7 @@ classifier = load_frozen_model(
 model = ClassifierGuided(lstm, classifier)
 
 
-def analyze_sequences(families=[0, 1, 2], lambdas=[0.25, 0.5, 1, 2, 4], n=25):
+def analyze_sequences(families=[0, 1, 2], lambdas=[0.0, 0.25, 0.5, 1, 2, 4], n=25):
     settings_map = {}
     for family in families:
         for lambda_ in lambdas:
@@ -121,6 +122,21 @@ def analyze_sequences(families=[0, 1, 2], lambdas=[0.25, 0.5, 1, 2, 4], n=25):
     tmp = pd.DataFrame(tmp)
     tmp.to_csv("results/sequences/classifier_guided_sequences.csv", index=False)
 
-analyze_sequences()
+# analyze_sequences()
 
 # analyze the generated sequences. We want to probably plot how for each protein family makes sense on average. 
+
+
+def plot_family_analysis(csv_path_fold_results="results/eval/classifier_guided_sequences/eval.csv"):
+    df_fold_results = pd.read_csv(csv_path_fold_results)
+
+    # we do a bar plot were we group by lambda and subgroup by family so pairs of 3 bars for each lambda and average over mean_plddt
+    grouped = df_fold_results.groupby(["lambda", "family"])["mean_plddt"].mean().unstack()
+    grouped.plot(kind="bar", figsize=(10, 6), title="Average mean_plddt per Family and Lambda")
+    plt.xlabel("Lambda")
+    plt.ylabel("Average mean_plddt")
+    plt.legend(title="Family")
+    plt.tight_layout()
+    plt.savefig("classifier_guided_sequences.png")
+
+# plot_family_analysis()
