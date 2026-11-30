@@ -9,7 +9,7 @@ MAX_LENGTH = 129
 VERBOSE = False
 
 # Create combinations of families and lambda values and iterate
-SETTINGS = [(family, lambda_) for family in FAMILIES for lambda_ in [0, 1, 2, 4]]
+SETTINGS = [(family, lambda_) for family in FAMILIES for lambda_ in [0, 0.25, 0.5, 1, 2, 4, 8]]
 
 rows = []
 for family, lambda_ in SETTINGS:
