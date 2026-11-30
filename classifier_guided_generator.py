@@ -13,14 +13,34 @@ def LSTM_generator(model, family, lambda_, max_sequence_length, sequence=None):
     sequence = [1] if sequence is None else list(sequence)
     start_index = len(sequence) - 1
     with torch.no_grad():
+        model.eval()
+        # rebuilding the generator and classifier to move over sequence length and store hidden states to reduce complexity
+
+        h_gen, c_gen = None, None
+        h_cls, c_cls = None, None
         for i in range(start_index, max_sequence_length):
             # LSTM score for the sequence written so far
-            tokens = torch.tensor([sequence], dtype=torch.long)
+            tokens = torch.tensor([[sequence[-1]]], dtype=torch.long)
             family_tensor = torch.tensor([family], dtype=torch.int32)
             
-            scores = model(tokens, family_tensor, lambda_)[:, -1, :].squeeze(0)
+            # scores = model(tokens, family_tensor, lambda_)[:, -1, :].squeeze(0)
+            embeddings_gen = model.generator.embedding(tokens.to(model.generator.embedding.weight.device))
+            embeddings_cls = model.classifier.frozen_model.embedding(tokens.to(model.classifier.frozen_model.embedding.weight.device))
 
-            output_probabilities = F.softmax(scores, dim=0)
+
+            if h_gen is None:
+                lstm_gen, (h_gen, c_gen) = model.generator.rnn(embeddings_gen)
+                lstm_cls, (h_cls, c_cls) = model.classifier.frozen_model.rnn(embeddings_cls)
+            else:
+                lstm_gen, (h_gen, c_gen) = model.generator.rnn(embeddings_gen, (h_gen, c_gen))
+                lstm_cls, (h_cls, c_cls) = model.classifier.frozen_model.rnn(embeddings_cls, (h_cls, c_cls))
+
+            return_gen = model.generator.out(lstm_gen).log_softmax(dim=-1)
+            return_cls = model.classifier.out(lstm_cls)
+
+            class_scores = (return_gen + lambda_ * return_cls).to("cpu")[0, -1, :]
+
+            output_probabilities = F.softmax(class_scores)
             token_prediction = torch.multinomial(output_probabilities, num_samples=1).item()
 
             # Stop if the model predicts EOS
@@ -94,6 +114,8 @@ classifier = load_frozen_model(
 ).to(DEVICE)
 
 model = ClassifierGuided(lstm, classifier)
+
+predictions = generate_sequences(model, family=0, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 
 
 # superseded by sweep_classifier_guided.py; these run on import
 # predictions = generate_sequences(model, family=0, lambda_=0.25, n=25) #family=1 is HPr and lamda=5 

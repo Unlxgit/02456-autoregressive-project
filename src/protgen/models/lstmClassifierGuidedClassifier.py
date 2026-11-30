@@ -59,3 +59,5 @@ class ClassifierGuidedClassifier(nn.Module):
             predictions.append(target_accuracy)
 
         return tensor(np.array(predictions)).permute(2, 0, 1)
+
+    def get_next_token_probs(self, token_id, lengths, h_i=None, c_i=None):
