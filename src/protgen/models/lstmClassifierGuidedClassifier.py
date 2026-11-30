@@ -1,4 +1,6 @@
 from torch import nn, full, int32, arange, tensor, log_softmax, stack
+
+from config.config import DEVICE
 from ..utils.utils import windowed_batch, load_frozen_model
 from src.protgen.models.lstm import LSTM
 import numpy as np
@@ -34,30 +36,40 @@ class ClassifierGuidedClassifier(nn.Module):
         DEVICE = next(self.parameters()).device
         token_ids = token_ids.to(DEVICE)
         targets = targets.to(DEVICE)
-        embeddings = self.frozen_model.embedding(token_ids)
+    
+        
+        h_i, c_i = None, None
+        predictions = [] # (sequence_length, (b, 1, vocab_size))
+        for i in range(token_ids.shape[1]):
+            token_step = token_ids[:, i:i+1]
 
-        # prepare embedding to avoid recreation
+            x, (h_i, c_i) = self.get_next_token_probs(token_step, targets, h_i, c_i)
+            predictions.append(x)
+            
+        # stack predictions along the second dimension (time steps)
+        return tensor(np.array(predictions)).squeeze(2).permute(1, 0, 2)
+
+    def get_next_token_probs(self, tokens, targets, h_i=None, c_i=None): # tokens of shape (batch_size, 1)
+        # run the next token prediction for one step only
+        tokens = tokens.to(next(self.parameters()).device)
+        targets = targets.to(next(self.parameters()).device)
+        embeddings = self.frozen_model.embedding(tokens)
         preped_embeddings = []
         for embedding_value in range(self.frozen_model.vocab_size):
-            input = full((token_ids.shape[0],1), embedding_value, dtype=int32).to(DEVICE)
+            input = full((tokens.shape[0],1), embedding_value, dtype=int32).to(next(self.parameters()).device)
             preped_embeddings.append(self.frozen_model.embedding(input))
 
-        _, (h_i, c_i) = self.frozen_model.rnn(embeddings[:, 0:1])
-        predictions = []
-        for i in range(token_ids.shape[1]):
+        if h_i is not None: 
+            _, (h_i, c_i) = self.frozen_model.rnn(embeddings, (h_i, c_i))
+        else: 
+            _, (h_i, c_i) = self.frozen_model.rnn(embeddings)
 
-            if i != 0: 
-                _, (h_i, c_i) = self.frozen_model.rnn(embeddings[:, i:i+1], (h_i, c_i))
+        target_accuracy = [] # [[batch_size] * vocab_size] dims (vocab_size, batch_size)
+        for embedding_value in preped_embeddings:
 
-            target_accuracy = []
-            for embedding_value in preped_embeddings:
+            hidden_state, _ = self.frozen_model.rnn(embedding_value, (h_i, c_i))
+            out = self.out(hidden_state).log_softmax(dim=-1)
+            target_accuracy.append(out[arange(tokens.shape[0]), 0, targets].to("cpu"))
 
-                hidden_state, _ = self.frozen_model.rnn(embedding_value, (h_i, c_i))
-                out = self.out(hidden_state).log_softmax(dim=-1)
-                
-                target_accuracy.append(out[arange(token_ids.shape[0]), 0, targets].to("cpu"))
-            predictions.append(target_accuracy)
-
-        return tensor(np.array(predictions)).permute(2, 0, 1)
-
-    def get_next_token_probs(self, token_id, lengths, h_i=None, c_i=None):
+        # return shape here needs to be (b, 1, vocab_size)
+        return tensor(np.array(target_accuracy)).unsqueeze(0).permute(2, 0, 1), (h_i, c_i)
