@@ -23,7 +23,7 @@ LSTM_EPOCHS = 25
 LSTM_MODEL_PATH = "models/best_LSTM.pt"
 
 # ClassifierGuidedClassifier
-CLASSIFIER_GUIDED_LEARNING_RATE = 3e-4
+CLASSIFIER_GUIDED_LEARNING_RATE = 3e-3
 CLASSIFIER_GUIDED_MODEL_PATH = "models/best_Classifier.pt"
 
 
